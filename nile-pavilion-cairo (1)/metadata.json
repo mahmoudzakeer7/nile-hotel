@@ -1,0 +1,6 @@
+{
+  "name": "Nile Pavilion Cairo",
+  "description": "Quiet-luxury hospitality residence in Garden City, Cairo offering Nile-facing suites, dining reservations, curated experiences, guest reviews, and full administrative operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
