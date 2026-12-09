@@ -1,0 +1,142 @@
+{
+  "name": "Nile Pavilion Cairo — Reservation Confirmation & Admin Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nile-pavilion-reservation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Reservation Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "nile-pavilion-reservation"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "mcp-subworkflow-trigger",
+      "name": "When Executed by Another Workflow / MCP",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 480]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"bookingRef\": \"{{ $json.body?.bookingRef ?? $json.bookingRef }}\",\n  \"guestName\": \"{{ $json.body?.guestName ?? $json.guestName }}\",\n  \"guestEmail\": \"{{ $json.body?.guestEmail ?? $json.guestEmail }}\",\n  \"adminNotificationEmail\": \"{{ $json.body?.adminNotificationEmail ?? $json.adminNotificationEmail ?? 'mahmoudzakeer300@gmail.com' }}\",\n  \"productName\": \"{{ $json.body?.productName ?? $json.productName }}\",\n  \"productCategory\": \"{{ $json.body?.productCategory ?? $json.productCategory }}\",\n  \"checkIn\": \"{{ $json.body?.checkIn ?? $json.checkIn }}\",\n  \"checkOut\": \"{{ $json.body?.checkOut ?? $json.checkOut }}\",\n  \"timeSlot\": \"{{ $json.body?.timeSlot ?? $json.timeSlot ?? 'Standard' }}\",\n  \"guestsCount\": {{ $json.body?.guestsCount ?? $json.guestsCount ?? 2 }},\n  \"totalUsd\": {{ $json.body?.totalUsd ?? $json.totalUsd ?? 0 }},\n  \"specialRequests\": \"{{ $json.body?.specialRequests ?? $json.specialRequests ?? 'None' }}\"\n}",
+        "options": {}
+      },
+      "id": "normalize-payload",
+      "name": "Normalize Reservation Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 380]
+    },
+    {
+      "parameters": {
+        "fromEmail": "concierge@nilepavilion.cairo",
+        "toEmail": "={{ $json.guestEmail }}",
+        "subject": "=Reservation Confirmed · Nile Pavilion Cairo ({{ $json.bookingRef }})",
+        "html": "=<div style=\"font-family:Georgia,serif;background:#f7f5f0;color:#202321;padding:32px;\"><div style=\"max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e4dc;padding:32px;\"><p style=\"font-size:12px;letter-spacing:0.12em;color:#a88d61;\">NILE PAVILION CAIRO · GARDEN CITY</p><h1 style=\"font-size:26px;font-weight:500;\">Your Reservation is Confirmed</h1><p style=\"font-family:Arial,sans-serif;font-size:15px;\">Dear {{ $json.guestName }},</p><p style=\"font-family:Arial,sans-serif;font-size:15px;\">We are pleased to confirm your reservation for <strong>{{ $json.productName }}</strong>.</p><ul style=\"font-family:Arial,sans-serif;font-size:14px;line-height:1.7;\"><li><strong>Reference:</strong> {{ $json.bookingRef }}</li><li><strong>Dates:</strong> {{ $json.checkIn }} to {{ $json.checkOut }}</li><li><strong>Schedule:</strong> {{ $json.timeSlot }} · {{ $json.guestsCount }} guests</li><li><strong>Total:</strong> ${{ $json.totalUsd }} USD</li></ul></div></div>",
+        "options": {}
+      },
+      "id": "send-client-email",
+      "name": "Send Client Confirmation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [740, 380]
+    },
+    {
+      "parameters": {
+        "fromEmail": "concierge@nilepavilion.cairo",
+        "toEmail": "={{ $('Normalize Reservation Payload').item.json.adminNotificationEmail }}",
+        "subject": "=New Booking Alert · {{ $('Normalize Reservation Payload').item.json.bookingRef }} (${{ $('Normalize Reservation Payload').item.json.totalUsd }})",
+        "html": "=<div style=\"font-family:Arial,sans-serif;background:#f7f5f0;color:#202321;padding:24px;\"><div style=\"max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e4dc;padding:24px;\"><p style=\"font-size:12px;color:#263d35;font-weight:700;\">ADMIN BOOKING ALERT · NILE PAVILION CAIRO</p><h2>New Reservation Confirmed by {{ $('Normalize Reservation Payload').item.json.guestName }}</h2><ul style=\"font-size:14px;line-height:1.7;\"><li><strong>Reference:</strong> {{ $('Normalize Reservation Payload').item.json.bookingRef }}</li><li><strong>Client Email:</strong> {{ $('Normalize Reservation Payload').item.json.guestEmail }}</li><li><strong>Product:</strong> {{ $('Normalize Reservation Payload').item.json.productName }} ({{ $('Normalize Reservation Payload').item.json.productCategory }})</li><li><strong>Dates:</strong> {{ $('Normalize Reservation Payload').item.json.checkIn }} to {{ $('Normalize Reservation Payload').item.json.checkOut }}</li><li><strong>Party:</strong> {{ $('Normalize Reservation Payload').item.json.guestsCount }} guests · {{ $('Normalize Reservation Payload').item.json.timeSlot }}</li><li><strong>Total Value:</strong> ${{ $('Normalize Reservation Payload').item.json.totalUsd }} USD</li><li><strong>Requests:</strong> {{ $('Normalize Reservation Payload').item.json.specialRequests }}</li></ul></div></div>",
+        "options": {}
+      },
+      "id": "send-admin-alert",
+      "name": "Send Admin Alert to mahmoudzakeer300@gmail.com",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1000, 380]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"bookingRef\": \"{{ $('Normalize Reservation Payload').item.json.bookingRef }}\",\n  \"clientNotified\": \"{{ $('Normalize Reservation Payload').item.json.guestEmail }}\",\n  \"adminNotified\": \"{{ $('Normalize Reservation Payload').item.json.adminNotificationEmail }}\"\n}",
+        "options": {}
+      },
+      "id": "respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1240, 380]
+    }
+  ],
+  "connections": {
+    "Reservation Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reservation Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow / MCP": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reservation Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Reservation Payload": {
+      "main": [
+        [
+          {
+            "node": "Send Client Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Client Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert to mahmoudzakeer300@gmail.com",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Admin Alert to mahmoudzakeer300@gmail.com": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}
